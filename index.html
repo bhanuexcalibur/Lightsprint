@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Growing Lightsprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c11;
+    --surface: #12151d;
+    --surface-2: #171b25;
+    --line: #23283344;
+    --line-solid: #262b36;
+    --text: #edeef2;
+    --text-dim: #9096a8;
+    --text-faint: #5c6272;
+    --amber: #f5a83c;
+    --amber-soft: #f5a83c22;
+    --cyan: #5bd9c8;
+    --cyan-soft: #5bd9c822;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{background:var(--bg); scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--amber-soft); color:var(--text); }
+  a{ color:inherit; }
+  img,svg{max-width:100%;}
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; font-weight:600; letter-spacing:-0.01em; color:var(--text); }
+  .mono{ font-family:'JetBrains Mono', monospace; letter-spacing:0.02em; }
+  .container{ max-width:1080px; margin:0 auto; padding:0 32px; }
+  @media (max-width:640px){ .container{ padding:0 20px; } }
+
+  /* NAV */
+  nav{ position:sticky; top:0; z-index:50; background:rgba(10,12,17,0.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  nav .container{ display:flex; align-items:center; justify-content:space-between; height:60px; }
+  .brand{ font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--text-dim); letter-spacing:0.04em; }
+  .brand strong{ color:var(--text); }
+  .nav-links{ display:flex; gap:26px; list-style:none; }
+  .nav-links a{ font-size:12.5px; color:var(--text-dim); text-decoration:none; font-family:'JetBrains Mono', monospace; transition:color .2s; }
+  .nav-links a:hover{ color:var(--amber); }
+  @media (max-width:760px){ .nav-links{ display:none; } }
+
+  /* HERO */
+  header.hero{ padding:80px 0 56px; border-bottom:1px solid var(--line); }
+  .eyebrow{ display:inline-flex; align-items:center; gap:8px; font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--amber); margin-bottom:22px; }
+  .eyebrow::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 3px var(--amber-soft); }
+  h1.headline{ font-size:clamp(30px, 5vw, 52px); line-height:1.08; max-width:800px; }
+  h1.headline em{ font-style:italic; color:var(--amber); font-weight:600; }
+  .subhead{ margin-top:20px; max-width:580px; font-size:16.5px; color:var(--text-dim); }
+
+  /* BOARD WIDGET */
+  .board-wrap{ margin-top:44px; background:var(--surface); border:1px solid var(--line-solid); border-radius:14px; padding:26px 24px 20px; position:relative; overflow:hidden; }
+  .board-label{ display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .board-label span{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-faint); letter-spacing:0.05em; }
+  .board-label .live{ display:flex; align-items:center; gap:6px; color:var(--cyan); }
+  .board-label .live::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--cyan); animation:blink 1.6s infinite; }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:.25;} }
+  .track-outer{ position:relative; padding-top:8px; }
+  .track-line{ position:absolute; top:29px; left:0; right:0; height:2px; background:var(--line-solid); border-radius:2px; }
+  .track-fill{ position:absolute; top:29px; left:0; height:2px; width:0%; background:linear-gradient(90deg, transparent, var(--amber)); border-radius:2px; will-change:width; }
+  .stations{ position:relative; display:flex; justify-content:space-between; }
+  .station{ display:flex; flex-direction:column; align-items:center; width:64px; cursor:pointer; user-select:none; }
+  .dot{ width:16px; height:16px; border-radius:50%; background:var(--surface-2); border:2px solid var(--line-solid); z-index:2; transition:border-color .25s, background .25s; }
+  .station.active .dot{ border-color:var(--amber); background:var(--amber); box-shadow:0 0 0 5px var(--amber-soft); }
+  .station-label{ margin-top:12px; font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--text-faint); text-align:center; transition:color .25s; }
+  .station.active .station-label{ color:var(--text); }
+  .agent-pulses{ position:absolute; top:-14px; left:50%; transform:translateX(-50%); display:flex; gap:3px; }
+  .agent-pulses i{ width:4px; height:4px; border-radius:50%; background:var(--cyan); opacity:.35; animation:pulse 1.4s ease-in-out infinite; }
+  .agent-pulses i:nth-child(2){ animation-delay:.2s; }
+  .agent-pulses i:nth-child(3){ animation-delay:.4s; }
+  @keyframes pulse{ 0%,100%{opacity:.25; transform:scale(1);} 50%{opacity:1; transform:scale(1.6);} }
+  .card-token{ position:absolute; top:22px; width:22px; height:22px; border-radius:6px; background:var(--amber); box-shadow:0 0 16px 2px var(--amber-soft), 0 2px 6px rgba(0,0,0,.4); transform:translate(-50%, 0); cursor:grab; z-index:3; will-change:left; }
+  .card-token:active{ cursor:grabbing; }
+  .board-caption{ margin-top:24px; display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; }
+  .board-caption .stage-name{ font-family:'Space Grotesk', sans-serif; font-size:15px; font-weight:600; }
+  .board-caption .stage-desc{ font-size:13px; color:var(--text-faint); }
+  @media (max-width:640px){ .station{ width:44px; } .station-label{ font-size:9px; } }
+
+  /* proof strip under hero */
+  .proof-strip{ margin-top:18px; display:flex; flex-wrap:wrap; gap:8px; }
+  .proof-chip{ display:flex; align-items:center; gap:6px; font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--text-dim); border:1px solid var(--line-solid); border-radius:20px; padding:6px 12px 6px 10px; }
+  .proof-chip svg{ width:12px; height:12px; flex-shrink:0; color:var(--cyan); }
+
+  /* SECTIONS */
+  section{ padding:64px 0; border-bottom:1px solid var(--line); }
+  section:last-of-type{ border-bottom:none; }
+  .section-head{ display:flex; align-items:flex-start; gap:16px; margin-bottom:16px; }
+  .icon-badge{ flex-shrink:0; width:40px; height:40px; border-radius:9px; background:var(--surface); border:1px solid var(--line-solid); display:flex; align-items:center; justify-content:center; }
+  .icon-badge svg{ width:19px; height:19px; color:var(--amber); }
+  .section-tag{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--amber); margin-bottom:6px; letter-spacing:0.04em; }
+  h2.section-title{ font-size:clamp(22px, 3.2vw, 30px); max-width:620px; }
+  .section-intro{ max-width:600px; color:var(--text-dim); font-size:14.5px; margin:14px 0 32px; }
+
+  /* funnel */
+  .funnel-diagram{ display:flex; align-items:stretch; gap:0; border:1px solid var(--line-solid); border-radius:12px; overflow:hidden; }
+  .funnel-step{ flex:1; background:var(--surface); padding:20px 16px; position:relative; border-right:1px solid var(--line-solid); }
+  .funnel-step:last-child{ border-right:none; }
+  .funnel-step .n{ font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--cyan); margin-bottom:8px; }
+  .funnel-step h4{ font-size:14.5px; margin-bottom:6px; }
+  .funnel-step p{ font-size:12.5px; color:var(--text-faint); }
+  .funnel-step::after{ content:'\2192'; position:absolute; right:-11px; top:50%; transform:translateY(-50%); color:var(--text-faint); font-size:14px; z-index:2; }
+  .funnel-step:last-child::after{ content:''; }
+  @media (max-width:760px){ .funnel-diagram{ flex-direction:column; } .funnel-step{ border-right:none; border-bottom:1px solid var(--line-solid); } .funnel-step:last-child{ border-bottom:none; } .funnel-step::after{ content:'\2193'; right:auto; left:50%; top:auto; bottom:-11px; transform:translateX(-50%); } .funnel-step:last-child::after{content:'';} }
+  .friction-block{ margin-top:20px; padding:18px 20px; border-left:2px solid var(--amber); background:var(--surface); border-radius:0 10px 10px 0; }
+  .friction-block h4{ font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--amber); margin-bottom:8px; }
+  .friction-block p{ font-size:13.5px; color:var(--text-dim); }
+
+  /* two column layout helper */
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  @media (max-width:800px){ .two-col{ grid-template-columns:1fr; } }
+
+  /* terminal / code block */
+  .terminal{ background:#0d0f14; border:1px solid var(--line-solid); border-radius:10px; overflow:hidden; }
+  .terminal-bar{ display:flex; align-items:center; gap:6px; padding:10px 14px; border-bottom:1px solid var(--line-solid); }
+  .terminal-bar span{ width:9px; height:9px; border-radius:50%; background:var(--line-solid); }
+  .terminal-body{ padding:18px 20px; font-family:'JetBrains Mono', monospace; font-size:12.5px; }
+  .ev{ display:flex; align-items:center; gap:10px; padding:5px 0; color:var(--text-dim); }
+  .ev .arrow{ color:var(--text-faint); }
+  .ev.key{ color:var(--cyan); }
+  .ev .name{ color:var(--text); }
+
+  /* attribution flow svg wrapper */
+  .attr-wrap{ background:var(--surface); border:1px solid var(--line-solid); border-radius:12px; padding:20px; overflow-x:auto; }
+
+  /* experiments compact */
+  .exp-grid{ display:grid; grid-template-columns:repeat(2, 1fr); gap:1px; background:var(--line-solid); border:1px solid var(--line-solid); border-radius:12px; overflow:hidden; }
+  @media (max-width:760px){ .exp-grid{ grid-template-columns:1fr; } }
+  .exp-card{ background:var(--surface); padding:22px 20px; }
+  .exp-card .tag{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.06em; }
+  .exp-card h4{ font-size:15.5px; margin:8px 0 10px; }
+  .exp-flow{ font-size:12.5px; color:var(--text-dim); line-height:1.65; }
+  .exp-flow b{ color:var(--cyan); font-family:'JetBrains Mono', monospace; font-size:10.5px; text-transform:uppercase; }
+
+  /* lifecycle compact */
+  .lc-grid{ display:grid; grid-template-columns:repeat(5, 1fr); gap:1px; background:var(--line-solid); border:1px solid var(--line-solid); border-radius:12px; overflow:hidden; }
+  @media (max-width:900px){ .lc-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:480px){ .lc-grid{ grid-template-columns:1fr; } }
+  .lc-cell{ background:var(--surface); padding:18px 16px; }
+  .lc-cell .day{ font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--amber); margin-bottom:8px; }
+  .lc-cell h4{ font-size:13.5px; margin-bottom:6px; }
+  .lc-cell p{ font-size:12px; color:var(--text-faint); }
+
+  /* kill criteria */
+  .kill-box{ background:var(--surface); border:1px solid var(--line-solid); border-radius:12px; padding:24px 22px; }
+  .kill-box ul{ margin-top:14px; padding-left:16px; }
+  .kill-box li{ font-size:13.5px; color:var(--text-dim); margin-bottom:9px; }
+  .kill-box li b{ color:var(--text); font-weight:600; }
+
+  /* what I built grid */
+  .built-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
+  @media (max-width:760px){ .built-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:480px){ .built-grid{ grid-template-columns:1fr; } }
+  .built-item{ background:var(--surface); border:1px solid var(--line-solid); border-radius:10px; padding:16px 16px; display:flex; align-items:flex-start; gap:10px; }
+  .built-item svg{ width:16px; height:16px; color:var(--cyan); flex-shrink:0; margin-top:2px; }
+  .built-item span{ font-size:13px; color:var(--text-dim); }
+
+  /* philosophy proof grid */
+  .phil-grid{ display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; }
+  @media (max-width:640px){ .phil-grid{ grid-template-columns:1fr; } }
+  .phil-item{ display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--line-solid); border-radius:10px; padding:14px 16px; }
+  .phil-item .check{ width:22px; height:22px; border-radius:50%; background:var(--cyan-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .phil-item .check svg{ width:12px; height:12px; color:var(--cyan); }
+  .phil-item span{ font-size:13.5px; color:var(--text); }
+
+  /* other work */
+  .work-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; }
+  .work-card{ background:var(--surface); border:1px solid var(--line-solid); border-radius:12px; padding:20px 18px; text-decoration:none; display:flex; flex-direction:column; gap:12px; transition:border-color .2s, transform .2s; }
+  .work-card:hover{ border-color:var(--amber); transform:translateY(-2px); }
+  .work-card h4{ font-size:15.5px; }
+  .work-card .cat{ font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.05em; }
+  .work-card .go{ margin-top:auto; font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--amber); display:flex; align-items:center; gap:6px; }
+
+  /* footer */
+  footer{ padding:48px 0 56px; }
+  .footer-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:18px; }
+  .footer-links{ display:flex; gap:20px; list-style:none; }
+  .footer-links a{ font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--text-dim); text-decoration:none; display:flex; align-items:center; gap:7px; transition:color .2s; }
+  .footer-links a:hover{ color:var(--amber); }
+  .footer-links svg{ width:14px; height:14px; }
+  .footer-note{ font-size:12px; color:var(--text-faint); }
+
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container">
+    <div class="brand"><strong>bhanu</strong> / lightsprint</div>
+    <ul class="nav-links">
+      <li><a href="#funnel">Funnel</a></li>
+      <li><a href="#instrumentation">Instrumentation</a></li>
+      <li><a href="#experiments">Experiments</a></li>
+      <li><a href="#built">Built</a></li>
+      <li><a href="#work">Other Work</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">GTM ENGINEERING</div>
+    <h1 class="headline">How I'd grow Lightsprint: <em>instrument, ship, compound.</em></h1>
+    <p class="subhead">The funnel as it stands, the events I'd track, and three experiments I'd ship in week one. Built the same way, in code, first.</p>
+
+    <div class="board-wrap">
+      <div class="board-label">
+        <span>PROJECT BOARD</span>
+        <span class="live">3 agents running</span>
+      </div>
+      <div class="track-outer">
+        <div class="track-line"></div>
+        <div class="track-fill" id="trackFill"></div>
+        <div class="stations" id="stations">
+          <div class="station active" data-i="0"><div class="dot"></div><div class="station-label">DESCRIBE</div></div>
+          <div class="station" data-i="1"><div class="dot"></div><div class="station-label">PLAN</div></div>
+          <div class="station" data-i="2" style="position:relative;"><div class="agent-pulses"><i></i><i></i><i></i></div><div class="dot"></div><div class="station-label">BUILD</div></div>
+          <div class="station" data-i="3"><div class="dot"></div><div class="station-label">PREVIEW</div></div>
+          <div class="station" data-i="4"><div class="dot"></div><div class="station-label">SHIP</div></div>
+        </div>
+        <div class="card-token" id="cardToken"></div>
+      </div>
+      <div class="board-caption">
+        <div class="stage-name" id="stageName">Describe</div>
+        <div class="stage-desc" id="stageDesc">A PM types the change in plain English.</div>
+      </div>
+    </div>
+
+    <div class="proof-strip">
+      <div class="proof-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Vanilla JS, one rAF loop, no animation library</div>
+      <div class="proof-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Single dependency-free HTML file</div>
+      <div class="proof-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Built through an AI-assisted workflow with Claude</div>
+      <div class="proof-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Ships to GitHub Pages with zero build step</div>
+    </div>
+  </div>
+</header>
+
+<section id="funnel">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg></div>
+      <div>
+        <div class="section-tag">01 / THE FUNNEL AS IT STANDS</div>
+        <h2 class="section-title">The self-serve motion is early. That's the opportunity.</h2>
+      </div>
+    </div>
+
+    <div class="funnel-diagram">
+      <div class="funnel-step"><div class="n">VISIT</div><h4>Lands on the pitch</h4><p>Sees the YC and TechCrunch mentions, hasn't touched the product.</p></div>
+      <div class="funnel-step"><div class="n">SIGN UP</div><h4>Starts free</h4><p>No card required. Signing up isn't the proof moment though.</p></div>
+      <div class="funnel-step"><div class="n">ACTIVATE</div><h4>Connects a repo</h4><p>The trust question lives here, currently buried in an FAQ.</p></div>
+      <div class="funnel-step"><div class="n">EXPAND</div><h4>Ships a real PR</h4><p>The actual aha moment. Everything before should race toward this.</p></div>
+    </div>
+
+    <div class="friction-block">
+      <h4>WHERE I'D LOOK FIRST</h4>
+      <p>Two gaps in the public flow: repo connection sits behind an unanswered trust question, and plan-generated to PR-merged is a multi-step activation with more places to stall than a single click. Both get instrumented before anything else ships.</p>
+    </div>
+  </div>
+</section>
+
+<section id="instrumentation">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg></div>
+      <div>
+        <div class="section-tag">02 / INSTRUMENTATION AND ATTRIBUTION</div>
+        <h2 class="section-title">Make data the default, not an afterthought.</h2>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="terminal">
+        <div class="terminal-bar"><span></span><span></span><span></span></div>
+        <div class="terminal-body">
+          <div class="ev key"><span class="name">signup_started</span></div>
+          <div class="ev"><span class="arrow">&#8595;</span></div>
+          <div class="ev key"><span class="name">repo_connected</span></div>
+          <div class="ev"><span class="arrow">&#8595;</span></div>
+          <div class="ev key"><span class="name">plan_generated</span></div>
+          <div class="ev"><span class="arrow">&#8595;</span></div>
+          <div class="ev key"><span class="name">preview_opened</span></div>
+          <div class="ev"><span class="arrow">&#8595;</span></div>
+          <div class="ev key"><span class="name">pr_created</span></div>
+          <div class="ev"><span class="arrow">&#8595;</span></div>
+          <div class="ev key"><span class="name">pr_merged</span></div>
+          <div class="ev"><span class="arrow">&#8595;</span></div>
+          <div class="ev key"><span class="name">team_invited</span></div>
+          <div class="ev"><span class="arrow">&#8595;</span></div>
+          <div class="ev key"><span class="name">upgrade_started</span></div>
+        </div>
+      </div>
+
+      <div class="attr-wrap">
+        <svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto;">
+          <defs>
+            <marker id="arrowh" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5c6272"/></marker>
+          </defs>
+          <g font-family="JetBrains Mono, monospace" font-size="11" fill="#edeef2">
+            <rect x="40" y="6" width="240" height="34" rx="7" fill="#171b25" stroke="#262b36"/>
+            <text x="160" y="27" text-anchor="middle">LinkedIn Ad</text>
+            <line x1="160" y1="40" x2="160" y2="60" stroke="#5c6272" stroke-width="1.5" marker-end="url(#arrowh)"/>
+
+            <rect x="40" y="62" width="240" height="34" rx="7" fill="#171b25" stroke="#262b36"/>
+            <text x="160" y="83" text-anchor="middle">Homepage</text>
+            <line x1="160" y1="96" x2="160" y2="116" stroke="#5c6272" stroke-width="1.5" marker-end="url(#arrowh)"/>
+
+            <rect x="40" y="118" width="240" height="34" rx="7" fill="#171b25" stroke="#262b36"/>
+            <text x="160" y="139" text-anchor="middle">Signup</text>
+            <line x1="160" y1="152" x2="160" y2="172" stroke="#5c6272" stroke-width="1.5" marker-end="url(#arrowh)"/>
+
+            <rect x="40" y="174" width="240" height="34" rx="7" fill="#12151d" stroke="#f5a83c"/>
+            <text x="160" y="195" text-anchor="middle" fill="#f5a83c">Repo Connected</text>
+            <line x1="160" y1="208" x2="160" y2="228" stroke="#5c6272" stroke-width="1.5" marker-end="url(#arrowh)"/>
+
+            <rect x="40" y="230" width="240" height="34" rx="7" fill="#171b25" stroke="#262b36"/>
+            <text x="160" y="251" text-anchor="middle">Plan Generated</text>
+            <line x1="160" y1="264" x2="160" y2="284" stroke="#5c6272" stroke-width="1.5" marker-end="url(#arrowh)"/>
+
+            <rect x="40" y="286" width="240" height="34" rx="7" fill="#12151d" stroke="#f5a83c"/>
+            <text x="160" y="307" text-anchor="middle" fill="#f5a83c">First PR Merged</text>
+            <line x1="160" y1="320" x2="160" y2="340" stroke="#5c6272" stroke-width="1.5" marker-end="url(#arrowh)"/>
+
+            <rect x="40" y="342" width="240" height="34" rx="7" fill="#171b25" stroke="#5bd9c8"/>
+            <text x="160" y="363" text-anchor="middle" fill="#5bd9c8">Paid</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="friction-block" style="margin-top:20px;">
+      <h4>WHY THIS SHAPE</h4>
+      <p>The two amber stops are the same two gaps flagged in the funnel above. Attribution should trace back to source, not just to signup, or the team will keep optimizing the wrong end of the paid channel.</p>
+    </div>
+  </div>
+</section>
+
+<section id="experiments">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/></svg></div>
+      <div>
+        <div class="section-tag">03 / EXPERIMENTS I'D SHIP FIRST</div>
+        <h2 class="section-title">Buildable in code, no design cycle required.</h2>
+      </div>
+    </div>
+
+    <div class="exp-grid">
+      <div class="exp-card">
+        <div class="tag">Landing pages</div>
+        <h4>Comparison pages</h4>
+        <div class="exp-flow"><b>Observed</b> the FAQ already draws the Cursor / Lovable wedge, buried in an accordion. <b>Shipped</b> as three standalone pages. <b>Measured</b> on organic sessions and attributed trial starts.</div>
+      </div>
+      <div class="exp-card">
+        <div class="tag">Programmatic SEO</div>
+        <h4>Stack pages</h4>
+        <div class="exp-flow"><b>Observed</b> a verified stack list sitting unused in the FAQ. <b>Shipped</b> as a "Lightsprint for [stack]" template. <b>Measured</b> on indexed pages and signups per page.</div>
+      </div>
+      <div class="exp-card">
+        <div class="tag">Hero experiment</div>
+        <h4>Touchable homepage demo</h4>
+        <div class="exp-flow"><b>Observed</b> the homepage demo is a passive video thumbnail. <b>Shipped</b> as the interactive module at the top of this page. <b>Measured</b> on interaction rate against trial start rate.</div>
+      </div>
+      <div class="exp-card">
+        <div class="tag">Referral / expansion</div>
+        <h4>Unlimited seats loop</h4>
+        <div class="exp-flow"><b>Observed</b> Team is flat priced for unlimited users, buried in the pricing table. <b>Shipped</b> as an invite nudge after first PR. <b>Measured</b> on teammates invited per workspace.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lifecycle">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18v12H3z"/><path d="M3 6l9 7 9-7"/></svg></div>
+      <div>
+        <div class="section-tag">04 / LIFECYCLE</div>
+        <h2 class="section-title">Each touch answers the hesitation someone is having right now.</h2>
+      </div>
+    </div>
+    <div class="lc-grid">
+      <div class="lc-cell"><div class="day">DAY 0</div><h4>Connect a repo</h4><p>One action, not a feature tour.</p></div>
+      <div class="lc-cell"><div class="day">DAY 1</div><h4>Answer the trust gap</h4><p>Real working copy, nothing retained.</p></div>
+      <div class="lc-cell"><div class="day">DAY 3</div><h4>Hand over a first plan</h4><p>Small, safe, template requirement.</p></div>
+      <div class="lc-cell"><div class="day">DAY 7</div><h4>Invite the team</h4><p>Right after first PR ships.</p></div>
+      <div class="lc-cell"><div class="day">DAY 14</div><h4>Upgrade, reframed</h4><p>More shipped, not more paid.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="kill">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div>
+      <div>
+        <div class="section-tag">05 / KILL CRITERIA</div>
+        <h2 class="section-title">An experiment earns more time. It doesn't default to it.</h2>
+      </div>
+    </div>
+    <div class="kill-box">
+      <ul>
+        <li><b>Comparison and stack pages:</b> traffic with no attributed trial starts after four weeks gets one rewrite, then cut.</li>
+        <li><b>Touchable demo:</b> high interaction but no lift over the video baseline within two weeks means simplify or remove.</li>
+        <li><b>Seats loop:</b> no lift in teammates per workspace within one billing cycle means the hypothesis was wrong, not the execution.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="built">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3 7h7l-5.5 4.5L18 20l-6-4-6 4 1.5-6.5L2 9h7z"/></svg></div>
+      <div>
+        <div class="section-tag">06 / WHAT I ACTUALLY BUILT FOR THIS PAGE</div>
+        <h2 class="section-title">Shipped, not just planned.</h2>
+      </div>
+    </div>
+    <div class="built-grid">
+      <div class="built-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>Draggable kanban hero, rAF and CSS transforms only</span></div>
+      <div class="built-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>Event schema mapped to the real activation gaps</span></div>
+      <div class="built-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>Attribution flow diagram, hand built in SVG</span></div>
+      <div class="built-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>Four experiment briefs in an observe-ship-measure format</span></div>
+      <div class="built-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>Lifecycle map tied to the two real activation gaps</span></div>
+      <div class="built-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>Kill criteria for every experiment above</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="philosophy">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div>
+      <div>
+        <div class="section-tag">07 / BUILT WITH LIGHTSPRINT'S OWN PHILOSOPHY</div>
+        <h2 class="section-title">Plan, build, ship. Same loop, applied to this page.</h2>
+      </div>
+    </div>
+    <div class="phil-grid">
+      <div class="phil-item"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div><span>No design file. Built directly in code.</span></div>
+      <div class="phil-item"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div><span>AI-assisted implementation, iterated live with Claude</span></div>
+      <div class="phil-item"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div><span>One file, zero dependencies, ready for GitHub Pages</span></div>
+      <div class="phil-item"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div><span>Every claim checked against the live site before writing it down</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="work">
+  <div class="container">
+    <div class="section-head">
+      <div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></div>
+      <div>
+        <div class="section-tag">08 / OTHER RELEVANT WORK</div>
+        <h2 class="section-title">Developer facing positioning and PLG pricing logic.</h2>
+      </div>
+    </div>
+    <div class="work-grid">
+      <a class="work-card" href="https://bhanuexcalibur.github.io/Stripe/" target="_blank" rel="noopener"><div><div class="cat">Developer platform</div><h4>Stripe</h4></div><div class="go">View build &#8594;</div></a>
+      <a class="work-card" href="https://bhanuexcalibur.github.io/ChargeBee/" target="_blank" rel="noopener"><div><div class="cat">PLG subscription SaaS</div><h4>Chargebee</h4></div><div class="go">View build &#8594;</div></a>
+      <a class="work-card" href="https://bhanuexcalibur.github.io/Canonical/" target="_blank" rel="noopener"><div><div class="cat">Open source, dev audience</div><h4>Canonical</h4></div><div class="go">View build &#8594;</div></a>
+      <a class="work-card" href="https://bhanuexcalibur.github.io/Razorpay/" target="_blank" rel="noopener"><div><div class="cat">API platform, fintech</div><h4>Razorpay</h4></div><div class="go">View build &#8594;</div></a>
+      <a class="work-card" href="https://bhanuexcalibur.github.io/Lifesight/" target="_blank" rel="noopener"><div><div class="cat">Attribution and analytics</div><h4>Lifesight</h4></div><div class="go">View build &#8594;</div></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-row">
+      <div class="footer-note mono">Built on the public Lightsprint site, FAQ, and pricing page as they stood in July 2026.</div>
+      <ul class="footer-links">
+        <li><a href="https://linkedin.com/in/bhanuexcalibur" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.03-1.85-3.03-1.86 0-2.14 1.45-2.14 2.94v5.66H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>LinkedIn</a></li>
+        <li><a href="mailto:bhanukumar0902@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18v12H3z"/><path d="M3 6l9 7 9-7"/></svg>Email</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var stations = document.querySelectorAll('.station');
+  var track = document.getElementById('stations');
+  var fill = document.getElementById('trackFill');
+  var token = document.getElementById('cardToken');
+  var stageName = document.getElementById('stageName');
+  var stageDesc = document.getElementById('stageDesc');
+
+  var data = [
+    { name:'Describe', desc:'A PM types the change in plain English.' },
+    { name:'Plan', desc:'Lightsprint reads the codebase and shows visual options.' },
+    { name:'Build', desc:'Parallel cloud agents run in the background, in isolated environments.' },
+    { name:'Preview', desc:'Every change gets a live URL to click through like a real user.' },
+    { name:'Ship', desc:'A real pull request opens for an engineer to review and merge.' }
+  ];
+
+  var current = 0;
+  var rafPending = false;
+  var containerWidth = 0;
+  var positions = [];
+
+  function getPositions(){
+    containerWidth = track.getBoundingClientRect().width;
+    var stationEls = track.querySelectorAll('.station');
+    var pos = [];
+    stationEls.forEach(function(s){
+      var r = s.getBoundingClientRect();
+      var trackRect = track.getBoundingClientRect();
+      pos.push(r.left - trackRect.left + r.width/2);
+    });
+    return pos;
+  }
+
+  function render(idx){
+    if (!positions.length) positions = getPositions();
+    var x = positions[idx];
+    if (!rafPending){
+      rafPending = true;
+      requestAnimationFrame(function(){
+        token.style.left = x + 'px';
+        fill.style.width = x + 'px';
+        rafPending = false;
+      });
+    }
+    stations.forEach(function(s, i){ s.classList.toggle('active', i === idx); });
+    stageName.textContent = data[idx].name;
+    stageDesc.textContent = data[idx].desc;
+    current = idx;
+  }
+
+  function goTo(idx){
+    idx = Math.max(0, Math.min(data.length - 1, idx));
+    render(idx);
+  }
+
+  stations.forEach(function(s){
+    s.addEventListener('click', function(){ goTo(parseInt(s.getAttribute('data-i'), 10)); });
+  });
+
+  var dragging = false;
+  function pointerX(e){ return (e.touches ? e.touches[0].clientX : e.clientX); }
+  function nearestStation(x){
+    var trackRect = track.getBoundingClientRect();
+    var relX = x - trackRect.left;
+    var best = 0, bestDist = Infinity;
+    positions.forEach(function(p, i){ var d = Math.abs(p - relX); if (d < bestDist){ bestDist = d; best = i; } });
+    return best;
+  }
+  function onDragMove(e){
+    if (!dragging) return;
+    var trackRect = track.getBoundingClientRect();
+    var relX = pointerX(e) - trackRect.left;
+    relX = Math.max(0, Math.min(containerWidth, relX));
+    if (!rafPending){
+      rafPending = true;
+      requestAnimationFrame(function(){
+        token.style.left = relX + 'px';
+        fill.style.width = relX + 'px';
+        rafPending = false;
+      });
+    }
+  }
+  function onDragEnd(e){
+    if (!dragging) return;
+    dragging = false;
+    var trackRect = track.getBoundingClientRect();
+    var relX = (e.changedTouches ? e.changedTouches[0].clientX : e.clientX) - trackRect.left;
+    goTo(nearestStation(relX));
+  }
+  token.addEventListener('mousedown', function(){ dragging = true; });
+  token.addEventListener('touchstart', function(){ dragging = true; }, {passive:true});
+  window.addEventListener('mousemove', onDragMove);
+  window.addEventListener('touchmove', onDragMove, {passive:true});
+  window.addEventListener('mouseup', onDragEnd);
+  window.addEventListener('touchend', onDragEnd);
+
+  window.addEventListener('resize', function(){ positions = getPositions(); render(current); });
+
+  window.addEventListener('load', function(){
+    positions = getPositions();
+    render(0);
+    setTimeout(function(){
+      var step = 0;
+      var timer = setInterval(function(){
+        step++;
+        if (step >= data.length){ clearInterval(timer); return; }
+        goTo(step);
+      }, 550);
+    }, 420);
+  });
+})();
+</script>
+
+</body>
+</html>
